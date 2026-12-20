@@ -1,22 +1,24 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { checkContract, createDemo, formatText, renderTemplate } from "./promptvar.js";
+import { checkContract, createDemo, formatMarkdown, formatText, renderTemplate } from "./promptvar.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 function printHelp(): void {
   console.log(`promptvar v${VERSION} — Prompt template variable contract checker & renderer
 
 Usage:
   promptvar check <template> --vars-file <vars.json> [options]
-  promptvar render <template> --vars-file <vars.json> [--out file]
+  promptvar render <template> --vars-file <vars.json> [--out file] [--strict]
   promptvar --demo [options]
 
 Options:
   --vars-file <file>   JSON object of variable values
   --var key=val        Inline variable override (repeatable)
   --out <file>         Write output to file (for render)
-  --format <fmt>       Output format for check: text | json (default: text)
+  --format <fmt>       Output format for check: text | json | markdown (default: text)
+  --markdown           Shortcut for --format markdown
+  --strict             Exit 1 on render if any placeholders are missing
   --ci                 Exit 1 if missing variables are found
   --fail-on-unused     Exit 1 if unused variables are found
   --demo               Run built-in demo check
@@ -29,7 +31,8 @@ function main(): void {
   const args = process.argv.slice(2);
   let varsFile: string | undefined;
   let outFile: string | undefined;
-  let format: "text" | "json" = "text";
+  let format: "text" | "json" | "markdown" = "text";
+  let strict = false;
   let ci = false;
   let failOnUnused = false;
   let demo = false;
@@ -54,6 +57,14 @@ function main(): void {
       ci = true;
       continue;
     }
+    if (a === "--strict") {
+      strict = true;
+      continue;
+    }
+    if (a === "--markdown") {
+      format = "markdown";
+      continue;
+    }
     if (a === "--fail-on-unused") {
       failOnUnused = true;
       continue;
@@ -74,8 +85,8 @@ function main(): void {
     }
     if (a === "--format") {
       const next = args[++i];
-      if (next !== "text" && next !== "json") {
-        console.error(`Error: invalid --format "${next}". Use text or json.`);
+      if (next !== "text" && next !== "json" && next !== "markdown") {
+        console.error(`Error: invalid --format "${next}". Use text, json, or markdown.`);
         process.exit(2);
       }
       format = next;
@@ -122,6 +133,13 @@ function main(): void {
   }
 
   if (mode === "render") {
+    if (strict) {
+      const check = checkContract(template, vars, label);
+      if (check.missing.length > 0) {
+        console.error(`Error: missing variables for strict render: ${check.missing.join(", ")}`);
+        process.exit(1);
+      }
+    }
     const rendered = renderTemplate(template, vars);
     if (outFile) writeFileSync(resolve(outFile), rendered, "utf8");
     else console.log(rendered);
@@ -129,7 +147,13 @@ function main(): void {
   }
 
   const report = checkContract(template, vars, label);
-  console.log(format === "json" ? JSON.stringify(report, null, 2) : formatText(report));
+  console.log(
+    format === "json"
+      ? JSON.stringify(report, null, 2)
+      : format === "markdown"
+        ? formatMarkdown(report)
+        : formatText(report)
+  );
 
   if ((ci && report.missing.length > 0) || (failOnUnused && report.unused.length > 0)) {
     process.exit(1);

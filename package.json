@@ -1,6 +1,6 @@
 {
   "name": "@farryq/promptvar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency LLM prompt template variable contract checker & renderer — detects missing/unused {{var}}, {var}, and ${var} placeholders before shipping broken prompts in CI.",
   "type": "module",
   "license": "MIT",

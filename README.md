@@ -6,8 +6,8 @@ Zero-dependency LLM prompt template variable contract checker & renderer. Detect
 
 ```bash
 npx @farryq/promptvar --demo
-npx @farryq/promptvar check system.prompt.md --vars-file vars.json --ci --fail-on-unused
-npx @farryq/promptvar render system.prompt.md --vars-file vars.json --out dist.prompt.md
+npx @farryq/promptvar check system.prompt.md --vars-file vars.json --ci --fail-on-unused --format markdown
+npx @farryq/promptvar render system.prompt.md --vars-file vars.json --strict --out dist.prompt.md
 ```
 
 ## GitHub Actions

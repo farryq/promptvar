@@ -87,3 +87,20 @@ export function formatText(r: ContractReport): string {
   }
   return lines.join("\n");
 }
+
+export function formatMarkdown(r: ContractReport): string {
+  const lines = [
+    `## promptvar Report: \`${r.template}\``,
+    "",
+    `| Status | Declared | Provided | Missing | Unused |`,
+    `| :---: | ---: | ---: | ---: | ---: |`,
+    `| ${r.valid ? "VALID" : "MISSING"} | ${r.declared.length} | ${r.provided.length} | ${r.missing.length} | ${r.unused.length} |`,
+  ];
+  if (r.missing.length > 0) {
+    lines.push("", `- **Missing**: ${r.missing.map((v) => `\`${v}\``).join(", ")}`);
+  }
+  if (r.unused.length > 0) {
+    lines.push(`- **Unused**: ${r.unused.map((v) => `\`${v}\``).join(", ")}`);
+  }
+  return lines.join("\n");
+}
